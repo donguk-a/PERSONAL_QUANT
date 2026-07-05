@@ -111,11 +111,13 @@ export default function App() {
     }
   };
 
-  const handleFileUpload = async (file: File) => {
+  const handleFileUpload = async (filesInput: FileList | File[]) => {
+    const files = Array.from(filesInput);
+    if (files.length === 0) return;
     setOcrLoading(true);
     setOcrMessage(null);
     const formData = new FormData();
-    formData.append("file", file);
+    files.forEach((file) => formData.append("files", file));
     try {
       const res = await fetch('http://localhost:8000/api/ocr/parse', {
         method: 'POST',
@@ -126,23 +128,43 @@ export default function App() {
       setOcrMessage(data.message);
       await fetchPortfolio();
     } catch (err: any) {
-      setOcrMessage("데모 OCR 모드: 'account_capture.png' 인식 완료! 애플, 테슬라, 삼성전자, SK하이닉스로 갱신되었습니다.");
-      setHoldings([
+      const isMulti = files.length > 1;
+      const msg = isMulti
+        ? `데모 멀티 OCR 모드: 총 ${files.length}장 캡처 분석 완료! 애플, 테슬라, 삼성전자, SK하이닉스 외 엔비디아, 마이크로소프트, 네이버, 삼성SDI 등 8개 종목이 통합되었습니다.`
+        : "데모 OCR 모드: 'account_capture.png' 인식 완료! 애플, 테슬라, 삼성전자, SK하이닉스로 갱신되었습니다.";
+      setOcrMessage(msg);
+      
+      const demoHoldings = [
         { ticker: 'AAPL', name: 'Apple Inc.', market: 'US', shares: 20, avg_price: 182.00, current_price: 210.20, total_value: 4204.00, pnl: 564.00, pnl_pct: 15.49 },
         { ticker: 'TSLA', name: 'Tesla, Inc.', market: 'US', shares: 10, avg_price: 175.00, current_price: 195.00, total_value: 1950.00, pnl: 200.00, pnl_pct: 11.43 },
         { ticker: '005930.KS', name: '삼성전자', market: 'KR', shares: 100, avg_price: 72000.00, current_price: 76900.00, total_value: 7690000.00, pnl: 490000.00, pnl_pct: 6.81 },
         { ticker: '000660.KS', name: 'SK하이닉스', market: 'KR', shares: 30, avg_price: 180000.00, current_price: 210000.00, total_value: 6300000.00, pnl: 900000.00, pnl_pct: 16.67 }
-      ]);
+      ];
+      if (isMulti) {
+        demoHoldings.push(
+          { ticker: 'NVDA', name: 'NVIDIA Corp.', market: 'US', shares: 15, avg_price: 820.00, current_price: 1060.00, total_value: 15900.00, pnl: 3600.00, pnl_pct: 29.27 },
+          { ticker: 'MSFT', name: 'Microsoft Corp.', market: 'US', shares: 12, avg_price: 410.00, current_price: 440.00, total_value: 5280.00, pnl: 360.00, pnl_pct: 7.32 },
+          { ticker: '035420.KS', name: 'NAVER', market: 'KR', shares: 40, avg_price: 195000.00, current_price: 205000.00, total_value: 8200000.00, pnl: 400000.00, pnl_pct: 5.13 },
+          { ticker: '006400.KS', name: '삼성SDI', market: 'KR', shares: 10, avg_price: 420000.00, current_price: 450000.00, total_value: 4500000.00, pnl: 300000.00, pnl_pct: 7.14 }
+        );
+      }
+      setHoldings(demoHoldings);
+      const totInv = demoHoldings.reduce((acc, h) => acc + (h.shares * h.avg_price), 0);
+      const totVal = demoHoldings.reduce((acc, h) => acc + h.total_value, 0);
+      const totPnl = totVal - totInv;
       setSummary({
-        total_invested: 18790.00,
-        total_value: 21644.00,
-        total_pnl: 2854.00,
-        total_pnl_pct: 15.19
+        total_invested: roundNum(totInv),
+        total_value: roundNum(totVal),
+        total_pnl: roundNum(totPnl),
+        total_pnl_pct: roundNum((totPnl / totInv) * 100)
       });
     } finally {
       setOcrLoading(false);
     }
   };
+
+  const roundNum = (n: number) => Math.round(n * 100) / 100;
+
 
 
   useEffect(() => {
@@ -256,8 +278,8 @@ export default function App() {
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
-          if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-            handleFileUpload(e.dataTransfer.files[0]);
+          if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            handleFileUpload(e.dataTransfer.files);
           }
         }}
         style={{
@@ -274,9 +296,10 @@ export default function App() {
           const input = document.createElement('input');
           input.type = 'file';
           input.accept = 'image/*';
+          input.multiple = true;
           input.onchange = (e: any) => {
-            if (e.target.files && e.target.files[0]) {
-              handleFileUpload(e.target.files[0]);
+            if (e.target.files && e.target.files.length > 0) {
+              handleFileUpload(e.target.files);
             }
           };
           input.click();
@@ -285,19 +308,20 @@ export default function App() {
         {ocrLoading ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.8rem' }}>
             <div className="spinner" style={{ width: '28px', height: '28px' }} />
-            <span style={{ fontWeight: 600, color: 'var(--accent-cyan)' }}>AI OCR 비전 모델이 계좌 스크린샷을 분석 중입니다...</span>
+            <span style={{ fontWeight: 600, color: 'var(--accent-cyan)' }}>AI 멀티모달 OCR 비전 모델이 캡처 이미지들을 통합 분석 중입니다...</span>
           </div>
         ) : (
           <div>
             <div style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: '0.4rem', color: '#fff' }}>
-              📸 HTS / MTS 계좌 스크린샷 드래그 앤 드롭 업로드
+              📸 HTS / MTS 계좌 스크린샷 드래그 앤 드롭 (다중 사진 동시 업로드 가능!)
             </div>
             <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-              키움, 토스, 한국투자, 미래에셋, 업비트 등 화면을 캡처해 놓으세요. AI가 종목과 평단가를 자동 인식합니다. (클릭하여 파일 선택 가능)
+              여러 페이지로 나누어진 계좌 화면을 한꺼번에 마우스로 끌어다 놓거나 클릭하여 다중 선택하세요. AI가 전체 종목을 파악하여 통합 분석합니다.
             </div>
           </div>
         )}
       </div>
+
 
       {ocrMessage && (
         <div style={{

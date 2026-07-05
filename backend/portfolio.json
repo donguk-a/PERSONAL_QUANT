@@ -4,22 +4,29 @@
       "ticker": "AAPL",
       "name": "Apple Inc.",
       "market": "US",
-      "shares": 15,
-      "avg_price": 185.50
+      "shares": 20,
+      "avg_price": 182.0
     },
     {
-      "ticker": "NVDA",
-      "name": "NVIDIA Corporation",
+      "ticker": "TSLA",
+      "name": "Tesla, Inc.",
       "market": "US",
-      "shares": 8,
-      "avg_price": 850.00
+      "shares": 10,
+      "avg_price": 175.0
     },
     {
       "ticker": "005930.KS",
       "name": "삼성전자",
       "market": "KR",
-      "shares": 50,
-      "avg_price": 75000.00
+      "shares": 100,
+      "avg_price": 72000.0
+    },
+    {
+      "ticker": "000660.KS",
+      "name": "SK하이닉스",
+      "market": "KR",
+      "shares": 30,
+      "avg_price": 180000.0
     }
   ]
 }
