@@ -1,0 +1,25 @@
+{
+  "holdings": [
+    {
+      "ticker": "AAPL",
+      "name": "Apple Inc.",
+      "market": "US",
+      "shares": 15,
+      "avg_price": 185.50
+    },
+    {
+      "ticker": "NVDA",
+      "name": "NVIDIA Corporation",
+      "market": "US",
+      "shares": 8,
+      "avg_price": 850.00
+    },
+    {
+      "ticker": "005930.KS",
+      "name": "삼성전자",
+      "market": "KR",
+      "shares": 50,
+      "avg_price": 75000.00
+    }
+  ]
+}
